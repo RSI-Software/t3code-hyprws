@@ -91,6 +91,10 @@ import {
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
+import {
+  attachThreadProjects,
+  providerSessionProjectId,
+} from "@t3tools/provider-core/server/providerSessionEnvironment.fork"; // fork-hook: upstream-fixes/open-session-project-id-import
 
 const DEFAULT_IDLE_TIMEOUT_MS = 2 * 60 * 1000;
 // A runtime that cannot restore its session comes back as a summary of the thread, so it stays longer.
@@ -3614,6 +3618,10 @@ export const layerWithOptions = (
                   dropMcpCredentialReservation(input.threadId, mcpCredentialId);
                 }
               });
+              const forkSessionProject = yield* providerSessionProjectId(
+                projectionStore,
+                input.threadId,
+              ); // fork-hook: upstream-fixes/open-session-project-id-lookup
               const sessionScope = yield* Scope.fork(sessionScopes);
               // Added before the adapter's finalizers so it runs after them: the pump drains shutdown events first.
               const sessionClosed = yield* Deferred.make<void>();
@@ -3640,6 +3648,7 @@ export const layerWithOptions = (
                           initialProviderItemIdentityVersion:
                             input.initialProviderItemIdentityVersion,
                         }),
+                    ...forkSessionProject, // fork-hook: upstream-fixes/open-session-project-id-spread
                   }),
                 )
                 .pipe(
@@ -3677,6 +3686,7 @@ export const layerWithOptions = (
                 ReadonlyMap<number, Queue.Queue<ProviderSessionEventSignal, Cause.Done>>
               >(new Map());
               const exposedRuntime = decorateRuntime(runtime, eventSubscribers);
+              attachThreadProjects(projectionStore, exposedRuntime); // fork-hook: upstream-fixes/thread-project-runtime
               const entry: LiveSessionEntry = {
                 attachedThreadIds: new Set([input.threadId]),
                 loadedProviderThreadKeyByThread: new Map(),
