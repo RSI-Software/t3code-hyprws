@@ -2,6 +2,11 @@ import { useDndContext, useDndMonitor } from "@dnd-kit/core";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
+  hasUnseenCompletion,
+  resolveThreadListStatus,
+  type ThreadListStatus,
+} from "@t3tools/client-runtime/state/thread-status";
+import {
   ChevronDownIcon,
   MoreHorizontalIcon,
   RefreshCwIcon,
@@ -17,14 +22,7 @@ import { Button } from "./ui/button";
 import { CollapsibleSectionHeader } from "./ui/collapsible-section-header";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "./ui/menu";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
-import {
-  hasUnseenCompletion,
-  resolveSidebarThreadStatus,
-  resolveThreadLastVisitedAt,
-  sidebarMarkerId,
-  type SidebarListItem,
-  type SidebarThreadStatus,
-} from "./Sidebar.logic";
+import { resolveThreadLastVisitedAt, sidebarMarkerId, type SidebarListItem } from "./Sidebar.logic";
 import { SidebarRenameInput } from "./SidebarRenameInput";
 import {
   sidebarThreadGroupHeaderMarker,
@@ -195,7 +193,7 @@ export function SidebarThreadGroupHeader(props: {
 
 // Key order is urgency: a collapsed tab shows the first MAX_STATUS_DOTS, so a
 // child that needs attention never hides behind the overflow count.
-const STATUS_DOT: Record<SidebarThreadStatus | "done", { label: string; className: string }> = {
+const STATUS_DOT: Record<ThreadListStatus | "done", { label: string; className: string }> = {
   approval: { label: "Approval", className: "bg-warning" },
   input: { label: "Input", className: "bg-indigo-500" },
   request: { label: "Request", className: "bg-guest" },
@@ -223,7 +221,7 @@ function useChildStatusDots(threads: readonly EnvironmentThreadShell[] | null) {
     .map((thread) => {
       const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
       const lastVisitedAt = resolveThreadLastVisitedAt(thread.lastVisitedAt, localVisits[key]);
-      const status = resolveSidebarThreadStatus(thread);
+      const status = resolveThreadListStatus(thread);
       const kind =
         status === "ready" && hasUnseenCompletion({ ...thread, lastVisitedAt }) ? "done" : status;
       return { key, kind, title: thread.title, ...STATUS_DOT[kind] };
