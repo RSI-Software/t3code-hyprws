@@ -99,8 +99,12 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
                 <T>Waiting for approval</T>
               </span>
               {onRespondToApproval ? (
-                <div className="flex flex-wrap items-center gap-2">
+                <>
+                  <span aria-hidden className="text-muted-foreground">
+                    ·
+                  </span>
                   <ComposerPendingApprovalActions
+                    presentation="inline"
                     requestId={approval.requestId}
                     disabled={!canOperateThread}
                     isResponding={respondingRequestIds.includes(approval.requestId)}
@@ -108,7 +112,7 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
                     options={approval.options}
                     onRespondToApproval={onRespondToApproval}
                   />
-                </div>
+                </>
               ) : null}
             </>
           ) : (

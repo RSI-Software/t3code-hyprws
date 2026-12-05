@@ -99,15 +99,13 @@ import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import {
-  hasUnseenCompletion,
-  resolveThreadListRowStatus,
-  shouldRecedeThreadListRow,
-} from "@t3tools/client-runtime/state/thread-status";
-import {
   animateSidebarLayoutChanges,
+  hasUnseenCompletion,
   resolveSidebarRowAccessibility,
   type SidebarDropVerb,
+  resolveSidebarRowStatus,
   resolveThreadLastVisitedAt,
+  shouldRecedeSidebarThread,
   resolveWorkingStartedAt,
   useRetainedValue,
   withoutRemovedCheckout,
@@ -934,7 +932,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     : null;
 
   const isUnread = hasUnseenCompletion({ ...thread, lastVisitedAt });
-  const status = resolveThreadListRowStatus({ ...thread, lastVisitedAt });
+  const status = resolveSidebarRowStatus({ ...thread, lastVisitedAt });
   const groupCompactFork = props.layout === COMPACT_GROUP_ROW_LAYOUT_FORK; // fork-hook: thread-ordering/group-compact-layout
   const lastVisitedDate = lastVisitedAt === undefined ? null : parseTimestampDate(lastVisitedAt);
   const wokeAtDate = props.wokeAt === null ? null : parseTimestampDate(props.wokeAt);
@@ -942,7 +940,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     wokeAtDate !== null &&
     (lastVisitedDate === null || lastVisitedDate < wokeAtDate) &&
     thread.settledOverride !== "settled";
-  const shouldRecede = shouldRecedeThreadListRow({
+  const shouldRecede = shouldRecedeSidebarThread({
     status,
     isUnread,
     isWoke,
@@ -2256,6 +2254,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   );
 });
 
+// Attached only to the highlighted result, so React calls it each time the
+// highlight lands on a different row: a new query, late rows replacing the first
+// result, or arrow keys moving past the scrolled edge.
 const scrollHighlightedResultIntoView = (node: HTMLLIElement | null) => {
   node?.scrollIntoView({ block: "nearest" });
 };
@@ -2270,7 +2271,6 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
   environmentMachine: EnvironmentMachineKind;
   providerEntryByInstanceId: ReadonlyMap<string, SidebarProviderEntry>;
   isHighlighted: boolean;
-  scrollIntoView: boolean;
   isRouteActive: boolean;
   resultId: string;
   searchMatch: EnvironmentThreadSearchMatch | null;
@@ -2361,7 +2361,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
   });
   return (
     <li
-      ref={props.scrollIntoView ? scrollHighlightedResultIntoView : undefined}
+      ref={props.isHighlighted ? scrollHighlightedResultIntoView : undefined}
       role="presentation"
       className="list-none"
       {...fileDropHandlers}

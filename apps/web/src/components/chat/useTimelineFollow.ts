@@ -177,10 +177,10 @@ export function useTimelineFollow(input: TimelineFollowInput) {
     timelineAnchorMessageId,
     setTimelineAnchor,
   } = input;
-  const [visitState, setVisit] = useState<TimelineFollowVisit>(() => ({
+  const [visitState, setVisit] = useState<TimelineFollowVisit>({
     threadKey: activeThreadKey,
-    followEnd: readTimelinePosition(routeThreadKey)?.atEnd !== false,
-  }));
+    followEnd: true,
+  });
   let visit = visitState;
   if (visit.threadKey !== activeThreadKey) {
     visit = {
@@ -192,7 +192,7 @@ export function useTimelineFollow(input: TimelineFollowInput) {
   // Keyed by visit, so a pill decision from the previous thread (a pending
   // debounce) never shows here.
   const [pill, setPill] = useState<{ readonly visit: TimelineFollowVisit; readonly show: boolean }>(
-    () => ({ visit, show: !visit.followEnd }),
+    { visit, show: false },
   );
   const showScrollToBottom = pill.visit === visit ? pill.show : !visit.followEnd;
   // Called on every streamed chunk while following; an unchanged pill must

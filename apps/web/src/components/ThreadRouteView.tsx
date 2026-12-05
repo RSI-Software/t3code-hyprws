@@ -4,7 +4,7 @@ import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entitie
 import { visibilityParentKey } from "@t3tools/client-runtime/state/threads";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import * as Option from "effect/Option";
-import { Link, Navigate, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { T } from "gt-react";
 import { useEffect, useState } from "react";
 
@@ -63,8 +63,6 @@ export function ThreadRouteView({
   background?: boolean;
 }) {
   const navigate = useNavigate();
-  // Matches still name the thread being left while a navigation away from it loads.
-  const navigating = useRouterState({ select: (state) => state.isLoading });
   const draftId = target.kind === "draft" ? target.draftId : null;
   const draftSession = useComposerDraftStore((store) =>
     draftId === null ? null : store.getDraftSession(draftId),
@@ -158,20 +156,11 @@ export function ThreadRouteView({
     if (renderState === "missing") {
       const { clearPendingFileDropsForThread } = useSidebarPendingFileDropStore.getState();
       clearPendingFileDropsForThread(target.threadRef);
-      // A navigation under way, such as archive opening the project's draft, is not replaced.
-      if (environmentHasAnyThreads && !background && !navigating) {
+      if (environmentHasAnyThreads && !background) {
         void navigate({ to: "/", replace: true });
       }
     }
-  }, [
-    background,
-    bootstrapComplete,
-    environmentHasAnyThreads,
-    navigate,
-    navigating,
-    renderState,
-    target,
-  ]);
+  }, [background, bootstrapComplete, environmentHasAnyThreads, navigate, renderState, target]);
 
   let view: React.ReactNode = null;
   let redirect: React.ReactNode = null;

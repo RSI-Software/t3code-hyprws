@@ -64,9 +64,7 @@ export function UsageModelDialog({
     { label: gt`Cost`, value: costUnknown ? gt`Unpriced` : formatUsd(model.costUsd, locale) },
     { label: gt`Tokens`, value: formatTokens(model.totalTokens) },
     perMillion === null ? null : { label: gt`Per 1M tokens`, value: formatUsd(perMillion, locale) },
-    hitRate === null
-      ? null
-      : { label: gt`Cache hit`, value: formatPercent(hitRate, undefined, locale) },
+    hitRate === null ? null : { label: gt`Cache hit`, value: formatPercent(hitRate) },
   ].filter((stat) => stat !== null);
 
   return (
@@ -88,9 +86,7 @@ export function UsageModelDialog({
           </div>
           <DialogDescription>
             {presentation.label}
-            {costUnknown
-              ? ""
-              : ` · ${gt`${{ share: formatPercent(model.costShare, undefined, locale) }} of cost`}`}
+            {costUnknown ? "" : ` · ${gt`${{ share: formatPercent(model.costShare) }} of cost`}`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>

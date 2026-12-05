@@ -3,7 +3,7 @@ import { type CollaboratorMessageFork, EnvironmentId, ThreadId } from "@t3tools/
 import { describe, expect, it } from "vite-plus/test";
 
 import { regroupSidebarSectionsFork } from "../Sidebar.groupSections.fork";
-import { resolveThreadListRowStatus } from "@t3tools/client-runtime/state/thread-status";
+import { resolveSidebarRowStatus } from "../Sidebar.logic";
 import {
   collaboratorRequestKeyFork,
   groupCollaboratorRequestsFork,
@@ -71,7 +71,7 @@ describe("collaborator requests on the host's sidebar", () => {
     if (requested && !copy) {
       // Active with the Requested pill for display only; settlement is never written.
       expect(shown.settledOverride).toBeNull();
-      expect(resolveThreadListRowStatus(shown)).toBe("request");
+      expect(resolveSidebarRowStatus(shown)).toBe("request");
       expect(shown.collaboratorRequestersFork).toEqual(["Alex"]);
     } else {
       // Settlement decides: the same row comes back.

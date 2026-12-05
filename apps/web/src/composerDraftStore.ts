@@ -1665,10 +1665,10 @@ export function queuedRunEditDraftId(threadRef: ScopedThreadRef, runId: string):
   );
 }
 
-function queuedRunEditThreadRef(draftId: string): ScopedThreadRef | null {
+function queuedRunEditThreadId(draftId: string): ThreadId | null {
   if (!draftId.startsWith(QUEUED_RUN_EDIT_DRAFT_PREFIX)) return null;
   const rest = draftId.slice(QUEUED_RUN_EDIT_DRAFT_PREFIX.length);
-  return parseScopedThreadKey(rest.slice(0, rest.lastIndexOf(":")));
+  return parseScopedThreadKey(rest.slice(0, rest.lastIndexOf(":")))?.threadId ?? null;
 }
 
 function resolveComposerThreadId(
@@ -1684,8 +1684,7 @@ function resolveComposerThreadId(
   }
   return (
     state.draftThreadsByThreadKey[normalizedTarget]?.threadId ??
-    queuedRunEditThreadRef(normalizedTarget)?.threadId ??
-    null
+    queuedRunEditThreadId(normalizedTarget)
   );
 }
 
@@ -4788,8 +4787,7 @@ export function clearComposerDraftsEnvironment(environmentId: EnvironmentId): vo
       }
     }
     for (const threadKey of Object.keys(state.draftsByThreadKey)) {
-      const ref = queuedRunEditThreadRef(threadKey) ?? parseScopedThreadKey(threadKey);
-      if (ref?.environmentId === environmentId) {
+      if (parseScopedThreadKey(threadKey)?.environmentId === environmentId) {
         removedThreadKeys.add(threadKey);
       }
     }

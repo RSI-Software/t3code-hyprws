@@ -3,7 +3,6 @@ import * as Schema from "effect/Schema";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { subscribeLocalStorageKey } from "../../hooks/useLocalStorage";
 import { resolveStorage } from "../../lib/storage";
 import { randomUUID } from "../../lib/utils";
 
@@ -25,14 +24,11 @@ export function pullRequestReviewKey(reference: PullRequestRef): string {
 
 interface PullRequestReviewStoreState {
   readonly drafts: Readonly<Record<string, ReadonlyArray<PendingReviewComment>>>;
-  readonly commentBodies: Readonly<Record<string, string>>;
   readonly summaries: Readonly<Record<string, string>>;
   readonly addComment: (key: string, comment: PendingReviewComment) => void;
   readonly removeComment: (key: string, commentId: string) => void;
   readonly removeComments: (key: string, commentIds: ReadonlyArray<string>) => void;
   readonly clear: (key: string) => void;
-  readonly setCommentBody: (key: string, body: string) => void;
-  readonly clearCommentBody: (key: string, submittedBody: string) => void;
   readonly setSummary: (key: string, body: string) => void;
   readonly clearSummary: (key: string, submittedBody: string) => void;
 }
@@ -43,10 +39,7 @@ const isCommentDraft = Schema.is(PullRequestReviewCommentDraft);
 const isPendingComment = (entry: unknown): entry is PendingReviewComment =>
   isCommentDraft(entry) && typeof (entry as { id?: unknown }).id === "string";
 
-type PersistedReviewDrafts = Pick<
-  PullRequestReviewStoreState,
-  "drafts" | "summaries" | "commentBodies"
->;
+type PersistedReviewDrafts = Pick<PullRequestReviewStoreState, "drafts" | "summaries">;
 
 function restoreReviewDrafts(persisted: unknown): PersistedReviewDrafts {
   const candidate = persisted as Partial<Record<keyof PersistedReviewDrafts, unknown>> | null;
@@ -59,18 +52,13 @@ function restoreReviewDrafts(persisted: unknown): PersistedReviewDrafts {
   for (const [key, body] of Object.entries(candidate?.summaries ?? {})) {
     if (typeof body === "string") summaries[key] = body;
   }
-  const commentBodies: Record<string, string> = {};
-  for (const [key, body] of Object.entries(candidate?.commentBodies ?? {})) {
-    if (typeof body === "string") commentBodies[key] = body;
-  }
-  return { drafts, summaries, commentBodies };
+  return { drafts, summaries };
 }
 
 export const usePullRequestReviewStore = create<PullRequestReviewStoreState>()(
   persist(
     (set) => ({
       drafts: {},
-      commentBodies: {},
       summaries: {},
       addComment: (key, comment) =>
         set((state) => ({
@@ -98,18 +86,6 @@ export const usePullRequestReviewStore = create<PullRequestReviewStoreState>()(
           const { [key]: _removed, ...rest } = state.drafts;
           return { drafts: rest };
         }),
-      setCommentBody: (key, body) =>
-        set((state) => {
-          const { [key]: _removed, ...rest } = state.commentBodies;
-          return { commentBodies: body.length > 0 ? { ...rest, [key]: body } : rest };
-        }),
-      clearCommentBody: (key, submittedBody) =>
-        set((state) => {
-          // A form opened again while the post was in flight is editable; keep its edits.
-          if (state.commentBodies[key] !== submittedBody) return state;
-          const { [key]: _removed, ...rest } = state.commentBodies;
-          return { commentBodies: rest };
-        }),
       setSummary: (key, body) =>
         set((state) => ({ summaries: { ...state.summaries, [key]: body } })),
       clearSummary: (key, submittedBody) =>
@@ -125,19 +101,11 @@ export const usePullRequestReviewStore = create<PullRequestReviewStoreState>()(
       storage: createJSONStorage(() =>
         resolveStorage(typeof localStorage !== "undefined" ? localStorage : undefined),
       ),
-      partialize: ({ drafts, summaries, commentBodies }) => ({ drafts, summaries, commentBodies }),
+      partialize: ({ drafts, summaries }) => ({ drafts, summaries }),
       merge: (persisted, current) => ({ ...current, ...restoreReviewDrafts(persisted) }),
     },
   ),
 );
-
-const storageKey = usePullRequestReviewStore.persist?.getOptions().name;
-if (typeof window !== "undefined" && storageKey) {
-  const unsubscribe = subscribeLocalStorageKey(storageKey, () => {
-    void usePullRequestReviewStore.persist?.rehydrate();
-  });
-  import.meta.hot?.dispose(unsubscribe);
-}
 
 export function usePendingReviewComments(
   reference: PullRequestRef,

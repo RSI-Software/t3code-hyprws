@@ -3,7 +3,7 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { ThreadSearchScope } from "@t3tools/client-runtime/state/thread-search";
-import { resolveOlderSettledScopes } from "@t3tools/client-runtime/state/thread-list";
+import type { OlderSettledScope } from "@t3tools/client-runtime/state/threads";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import { ArrowLeftRightIcon, InboxIcon, LayersIcon } from "lucide-react";
@@ -130,15 +130,11 @@ export const useInboxProjectKeysFork = (
  * settled history the view would hide. Shared threads arrive whole: mine read by id, a colleague's
  * in untrimmed snapshots.
  */
-export const useInboxSettledShelfFork = (
-  scope: Parameters<typeof resolveOlderSettledScopes>[0],
-) => {
+export const useInboxSettledShelfFork = (scopes: readonly OlderSettledScope[]) => {
   const { view } = useColleagueInboxFork();
   const projects = useProjects();
   if (view === "shared") return { scopes: [] };
-  return view === "all"
-    ? { scopes: allSettledScopesFork(resolveOlderSettledScopes(scope), projects) }
-    : {};
+  return view === "all" ? { scopes: allSettledScopesFork(scopes, projects) } : {};
 };
 
 /** My drafts are never shared: Shared lists none, All only those in a team project. */

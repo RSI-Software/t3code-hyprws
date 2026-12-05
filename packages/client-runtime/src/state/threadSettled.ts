@@ -229,11 +229,8 @@ export interface SnoozePresetOptions {
   readonly locale?: string | undefined;
 }
 
-// toLocaleTimeString builds a new ICU formatter per call, which is slow on Hermes.
-let timeOfDayFormat: Intl.DateTimeFormat | undefined;
 function snoozeTimeOfDayLabel(date: Date): string {
-  timeOfDayFormat ??= new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-  return timeOfDayFormat.format(date);
+  return date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 }
 
 // Calendar-day advance instead of adding DAY_MS: fixed millisecond offsets

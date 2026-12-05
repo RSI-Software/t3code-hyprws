@@ -40,10 +40,6 @@ import {
 } from "../CodexProvider.ts";
 import { makeCodexAgentOptionsDecorator } from "../CodexAgentOptions.fork.ts"; // fork-hook: custom-agents/codex-agent-options-import
 import { resolveCodexLaunchArgs } from "../codexLaunchArgs.ts";
-import {
-  watchDirectoryEntry,
-  watchDirectoryReplacements,
-} from "../../watchDirectoryReplacements.ts";
 import { makeManagedServerProvider } from "@t3tools/provider-core/server/managedProvider";
 import * as ModelCatalog from "@t3tools/provider-core/server/ModelCatalog";
 import { applyCodexModelCatalog } from "../codexModelCatalog.ts";
@@ -453,18 +449,8 @@ export const CodexDriver: ProviderDriver<
           ).pipe(Stream.drain, Stream.concat(Stream.suspend(() => authChanges(true)))),
         ),
       );
-    // A watch follows the folder it opened, so when the home is replaced, watch the new one.
-    let homeWatched = false;
-    const homeChanges = watchDirectoryReplacements(
-      (ready) => watchDirectoryEntry(pathService.resolve(accountKey), ready),
-      Stream.suspend(() => {
-        const replaced = homeWatched;
-        homeWatched = true;
-        return authChanges(replaced).pipe(Stream.as(undefined), Stream.ignoreCause({ log: true }));
-      }),
-    );
     if (effectiveConfig.enabled) {
-      yield* homeChanges.pipe(
+      yield* authChanges(false).pipe(
         Stream.debounce(Duration.millis(250)),
         Stream.runForEach(() =>
           codexHelper.invalidateAll.pipe(

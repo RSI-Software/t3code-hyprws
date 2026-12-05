@@ -18,7 +18,6 @@ import * as Ref from "effect/Ref";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as Semaphore from "effect/Semaphore";
-import * as Tracer from "effect/Tracer";
 
 import * as ProviderHost from "./ProviderHost.ts";
 import {
@@ -723,11 +722,7 @@ export const makeManagedServerProvider = Effect.fn("makeManagedServerProvider")(
       }),
       Effect.ignoreCause({ log: true }),
     ),
-  ).pipe(
-    // Runs for the provider's lifetime; under this span every check would join one endless trace.
-    Effect.updateContext(Context.omit(Tracer.ParentSpan)<never>),
-    Effect.forkScoped,
-  );
+  ).pipe(Effect.forkScoped);
 
   // Probes spawn provider CLIs; starting them during server startup slows the first client load.
   yield* (host.awaitServerReady ?? Effect.void).pipe(
