@@ -604,7 +604,10 @@ function useSidebarThreads(input: {
     }),
     expanded: settledShelfExpanded,
     visibleCount: settledVisibleCount,
-    ...useInboxSettledShelfFork(olderSettledScopes([...serverConfigs.keys()], scopedProjectKeys)), // fork-hook: colleague-collab/inbox-settled
+    ...useInboxSettledShelfFork({
+      environmentIds: [...serverConfigs.keys()],
+      scopedProjectKeys,
+    }), // fork-hook: colleague-collab/inbox-settled
   });
   const shelves = deriveThreadListShelves({
     workingThreads,
