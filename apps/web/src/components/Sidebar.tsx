@@ -756,6 +756,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     sortActiveBySend,
     isWorking: inboxObservation.isWorking,
     inboxReturnAt: inboxObservation.returnedAt,
+    includeThreadFork: input.inboxListsFork, // fork-hook: colleague-collab/inbox-lists
     adjustSectionsFork: ({ active, working, pinned, snoozed }) => {
       regroupSidebarSectionsFork(active, working, input.threadGroups, pinned, workingShelfEnabled, {
         snoozed,
