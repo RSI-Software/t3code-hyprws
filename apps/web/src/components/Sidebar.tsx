@@ -756,6 +756,12 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     sortActiveBySend,
     isWorking: inboxObservation.isWorking,
     inboxReturnAt: inboxObservation.returnedAt,
+    adjustSectionsFork: ({ active, working, pinned, snoozed }) => {
+      regroupSidebarSectionsFork(active, working, input.threadGroups, pinned, workingShelfEnabled, {
+        snoozed,
+        canInheritSnooze: (thread) => !threadRaisedHandWhileSnoozed(thread),
+      });
+    }, // fork-hook: thread-ordering/group-working-partition
     overrideThread:
       optimisticDrop === null
         ? undefined
@@ -788,6 +794,12 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     serverConfigs,
     connectedEnvironmentIds: input.connectedEnvironmentIds,
   });
+  const inheritedSnoozes = inheritedSidebarSnoozeOwnersFork(
+    partition.snoozedThreads,
+    input.threadGroups,
+    (thread) => effectiveSnoozed(thread, { now: preciseNow }),
+  ); // fork-hook: thread-ordering/group-snooze-drag
+  for (const key of inheritedSnoozes.keys()) draggableThreadKeys.delete(key); // fork-hook: thread-ordering/group-snooze-drag
   return {
     pinnedThreads:
       optimisticDrop?.section !== "pinned" || optimisticDrop.order === null
