@@ -1,5 +1,5 @@
+import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import type { SidebarThreadSummary } from "../../types";
-import { resolveSidebarThreadStatus } from "../Sidebar.logic";
 import type { SidebarRowLayout } from "./sidebarRowLayout";
 
 export const COMPACT_GROUP_ROW_LAYOUT_FORK: SidebarRowLayout = {
@@ -22,6 +22,6 @@ export function groupRowLayoutFork(
   thread: SidebarThreadSummary,
 ): SidebarRowLayout {
   if (row.variant !== "card" || !row.groupCompact) return row.layout;
-  const status = resolveSidebarThreadStatus(thread);
+  const status = resolveThreadListStatus(thread);
   return status === "working" || status === "waiting" ? COMPACT_GROUP_ROW_LAYOUT_FORK : row.layout;
 }
