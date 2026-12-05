@@ -761,6 +761,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
         snoozed,
         canInheritSnooze: (thread) => !threadRaisedHandWhileSnoozed(thread),
       });
+      liftCollaboratorRequestsFork(active, working, input.threadGroups); // fork-hook: colleague-collab/sidebar-requests-active
     }, // fork-hook: thread-ordering/group-working-partition
     overrideThread:
       optimisticDrop === null
