@@ -450,6 +450,9 @@ const RunContextSelector = memo(function RunContextSelector({
                         closeOnClick
                       >
                         <span className="flex w-full min-w-0 items-center gap-1.5">
+                          {/* fork-hook: colleague-collab/person-pictures */}
+                          <MachineAvatarFork environmentId={env.environmentId} size={12} />
+                          {/* fork-hook-end */}
                           <EnvironmentMachineIcon kind={env.machine} className="size-3 shrink-0" />
                           <span className="min-w-0 flex-1 truncate">{env.label}</span>
                           <ProjectPinButton
@@ -514,9 +517,6 @@ const RunContextSelector = memo(function RunContextSelector({
                 closeOnClick
               >
                 <span className="flex min-w-0 items-center gap-1.5">
-                  {/* fork-hook: colleague-collab/person-pictures */}
-                  <MachineAvatarFork environmentId={env.environmentId} size={12} />
-                  {/* fork-hook-end */}
                   {activeWorktreePath ? (
                     <FolderGitIcon className="size-3" />
                   ) : (
@@ -910,6 +910,7 @@ export const BranchToolbar = memo(function BranchToolbar({
           {showEnvironmentIndicator && availableEnvironments && (
             <>
               <BranchToolbarEnvironmentSelector
+                machineAvatarFork={MachineAvatarFork} // fork-hook: colleague-collab/selector-avatar
                 autoEnvironmentLabel={autoEnvironmentLabel}
                 onAutoEnvironment={onAutoEnvironment}
                 envLocked={envLocked}

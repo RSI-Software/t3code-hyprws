@@ -279,7 +279,6 @@ export function SavedBackendListRow({
     <EnvironmentRow
       kind={machineKind}
       label={environment.label}
-      {...renameLabelFork(environment)} // fork-hook: colleague-collab/environment-names
       dimmed={!enabled}
       environmentIdFork={environmentId} // fork-hook: colleague-collab/person-pictures-list-row
       subtitle={
@@ -535,6 +534,7 @@ export function SavedBackendListRow({
         target={{
           environmentId,
           label: environment.label,
+          ...renameLabelFork(environment), // fork-hook: colleague-collab/environment-names
           serverConfig: isConnected ? environment.serverConfig : null,
         }}
       />
