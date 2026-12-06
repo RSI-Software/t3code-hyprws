@@ -2155,7 +2155,7 @@ const make = Effect.gen(function* () {
       resultTransferForRun(taskResultRun) ??
       (task.result === null
         ? null
-        : taskResultTransfer(scope.thread.threadId, childProjection, task)); // fork-hook: delegated-rounds/current-round-transfer
+        : taskResultTransfer(scope.thread.threadId, childControls, task)); // fork-hook: delegated-rounds/current-round-transfer
     const terminalStatus = terminalRun === undefined ? null : taskStatusForRun(terminalRun);
     const resultContextTransferId = resultTransfer?.id ?? null;
     const latestTerminalResultContextTransferId = resultTransferForRun(terminalRun)?.id ?? null;
