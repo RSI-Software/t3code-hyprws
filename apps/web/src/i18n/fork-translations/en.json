@@ -284,7 +284,6 @@
   "5f121b77c1546f93": ["Attach ", ["name"], " again to queue it."],
   "4bcfd9e5cbcba7b7": ["Could not copy ", ["name"], "."],
   "897af967925ec570": "Could not withdraw the message",
-  "d87189f4efe88d9a": "Try again in a moment.",
   "fb497cd1db794eb2": ["Sends when ", ["name"], " is back"],
   "3a7f91da7f92baec": "Not sent: no longer shared",
   "cc1c37eeca5b05e9": "Could not send, retrying",
