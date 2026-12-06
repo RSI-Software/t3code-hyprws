@@ -143,6 +143,7 @@ import {
   type ThreadHistoryPagePolicy,
   type ThreadHistoryPrefix,
 } from "./threadHistoryPaging.ts";
+import { threadArtifactsField } from "./ThreadArtifacts.fork.ts"; // fork-hook: thread-artifacts/projection-artifacts-import
 import { routineSpan } from "@t3tools/shared/observability";
 
 export class ProjectionStoreApplyEventError extends Schema.TaggedError<ProjectionStoreApplyEventError>()(
@@ -2116,6 +2117,7 @@ export function threadShellFromProjection(
     branch: projection.thread.branch,
     worktreePath: projection.thread.worktreePath,
     pullRequests: threadPullRequestsOf(projection.thread),
+    ...threadArtifactsField(projection.thread.artifacts), // fork-hook: thread-artifacts/projection-thread-shell-artifacts
     ...(projection.thread.linkedPullRequest === undefined
       ? {}
       : { linkedPullRequest: projection.thread.linkedPullRequest }),
@@ -2448,6 +2450,7 @@ function shellFromState(input: {
     branch: input.state.thread.branch,
     worktreePath: input.state.thread.worktreePath,
     pullRequests: threadPullRequestsOf(input.state.thread),
+    ...threadArtifactsField(input.state.thread.artifacts), // fork-hook: thread-artifacts/projection-state-shell-artifacts
     ...(input.state.thread.linkedPullRequest === undefined
       ? {}
       : { linkedPullRequest: input.state.thread.linkedPullRequest }),
