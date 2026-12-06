@@ -81,7 +81,6 @@ import {
   NOT_ARRIVED_MESSAGE,
   openExistingProject,
   openNewChatOnProject,
-  sortAddProjectEnvironmentsByLabel,
   suggestAppAccessForRemote,
 } from "./addProject.ts";
 
@@ -91,10 +90,7 @@ const NO_RESULT = Atom.make(AsyncResult.initial<never>()).pipe(
 
 function useEnvironmentFromParam(environmentId: EnvironmentId | undefined) {
   const environments = useAtomValue(addProjectEnvironmentsAtom);
-  return resolveAddProjectEnvironment(
-    sortAddProjectEnvironmentsByLabel(environments),
-    environmentId ?? null,
-  );
+  return resolveAddProjectEnvironment(environments, environmentId ?? null);
 }
 
 /** The platform's single-line field in a grouped card. */
@@ -171,7 +167,7 @@ export function AddProjectScreen() {
   const [chosen, setChosen] = useState(params?.environmentId ?? null);
   const selected =
     environments.find((environment) => environment.environmentId === chosen) ??
-    sortAddProjectEnvironmentsByLabel(environments).find((environment) =>
+    environments.find((environment) =>
       canCreateProjectInEnvironment(environment.connectionState),
     ) ??
     null;
@@ -917,10 +913,7 @@ export function AddProjectNewScreen() {
     (option) => option.newProjectsRoot !== null,
   );
   const [chosen, setChosen] = useState(params?.environmentId ?? null);
-  const environment = resolveAddProjectEnvironment(
-    sortAddProjectEnvironmentsByLabel(environments),
-    chosen,
-  );
+  const environment = resolveAddProjectEnvironment(environments, chosen);
   const discovery = useAtomValue(
     environment === null
       ? NO_RESULT

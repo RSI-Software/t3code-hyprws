@@ -1,5 +1,4 @@
 import { ActiveNewTaskContext } from "../../state/active-new-task";
-import { orderPinnedEnvironmentsFirst } from "@t3tools/client-runtime/state/presentation";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { msg, useMessages } from "gt-react-native";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
@@ -184,7 +183,6 @@ type NewTaskFlowContextValue = {
   readonly environments: ReadonlyArray<{
     readonly environmentId: EnvironmentId;
     readonly environmentLabel: string;
-    readonly isPinned: boolean;
   }>;
   readonly selectedProject: EnvironmentProject | null;
   /** The machines the selected project's environment links to, whose threads it can read. */
@@ -887,17 +885,12 @@ export function NewTaskFlowProvider(
       return scratchEnvironments.map((environment) => ({
         environmentId: environment.environmentId,
         environmentLabel: environment.environmentLabel,
-        isPinned: environment.isPinned,
       }));
     }
-    const pinnedById = new Map(
-      connectedEnvironments.map((environment) => [environment.environmentId, environment.isPinned]),
-    );
     const seen = new Set<EnvironmentId>();
     const result: Array<{
       readonly environmentId: EnvironmentId;
       readonly environmentLabel: string;
-      readonly isPinned: boolean;
     }> = [];
     const hostsSelectedRepository = (project: EnvironmentProject) => {
       if (selectedRepositoryKey === null && selectedWorkspaceBasename === null) {
@@ -930,10 +923,9 @@ export function NewTaskFlowProvider(
       result.push({
         environmentId: project.environmentId,
         environmentLabel: environment.environmentLabel,
-        isPinned: pinnedById.get(project.environmentId) === true,
       });
     }
-    return orderPinnedEnvironmentsFirst(result, (environment) => environment.isPinned);
+    return result;
   })();
 
   // Also while the first read is in flight: its answer may predate the repository.

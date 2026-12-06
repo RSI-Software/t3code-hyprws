@@ -16,11 +16,7 @@ import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { ENVIRONMENT_MACHINE_SYMBOLS } from "../home/ThreadListRow.tsx";
-import {
-  ConnectionDiagnosisDetails,
-  reconnectEnvironment,
-  setEnvironmentPinned,
-} from "../settings/EnvironmentRows.tsx";
+import { ConnectionDiagnosisDetails, reconnectEnvironment } from "../settings/EnvironmentRows.tsx";
 import {
   connectionDiagnosis,
   connectionState,
@@ -32,7 +28,6 @@ import { useNewChatContext } from "./newChatContext.ts";
 function EnvironmentRow(props: {
   readonly environmentId: EnvironmentId;
   readonly title: string;
-  readonly pinned: boolean;
   readonly selected: boolean;
   readonly onPress: () => void;
 }) {
@@ -98,17 +93,6 @@ function EnvironmentRow(props: {
           {props.selected ? <Icon name="checkmark" size={16} color={theme.foreground} /> : null}
         </Pressable>
         <Pressable
-          onPress={() => setEnvironmentPinned(props.environmentId, !props.pinned)}
-          layout={{ width: 40, minHeight: 44, alignItems: "center", justifyContent: "center" }}
-        >
-          <Icon
-            name="pin"
-            size={14}
-            color={props.pinned ? theme.foreground : theme.iconMuted}
-            opacity={props.pinned ? 1 : 0.45}
-          />
-        </Pressable>
-        <Pressable
           onPress={() => setExpanded(!expanded)}
           layout={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
         >
@@ -161,45 +145,21 @@ function EnvironmentPicker(props: { readonly draft: NewChatDraft }) {
     }
     navigation.goBack();
   };
-  const pinnedTargets = targets.filter((target) => target.pinned);
-  const otherTargets = targets.filter((target) => !target.pinned);
-  const renderRows = (items: typeof targets) =>
-    items.map((target) => (
-      <EnvironmentRow
-        key={target.environmentId}
-        environmentId={target.environmentId}
-        title={target.label}
-        pinned={target.pinned}
-        selected={target.environmentId === environmentId}
-        onPress={() => select(target.environmentId)}
-      />
-    ));
   return (
     <View layout={{ flex: 1 }} style={{ background: theme.screen }}>
       <NavigationBar title={{ text: m(msg("Environment")) }} />
       <ScrollPage paddingTop={16} paddingBottom={24} paddingHorizontal={16}>
-        {pinnedTargets.length > 0 ? (
-          <View layout={{ gap: 20 }}>
-            <GroupedSection
-              key="pinned"
-              title={m(msg({ context: "section heading for pinned environments" })`Pinned`)}
-            >
-              {renderRows(pinnedTargets)}
-            </GroupedSection>
-            {otherTargets.length > 0 ? (
-              <GroupedSection
-                key="other"
-                title={m(
-                  msg({ context: "section heading for unpinned environments" })`Other environments`,
-                )}
-              >
-                {renderRows(otherTargets)}
-              </GroupedSection>
-            ) : null}
-          </View>
-        ) : (
-          <GroupedSection key="environments">{renderRows(targets)}</GroupedSection>
-        )}
+        <GroupedSection key="environments">
+          {targets.map((target) => (
+            <EnvironmentRow
+              key={target.environmentId}
+              environmentId={target.environmentId}
+              title={target.label}
+              selected={target.environmentId === environmentId}
+              onPress={() => select(target.environmentId)}
+            />
+          ))}
+        </GroupedSection>
       </ScrollPage>
     </View>
   );

@@ -164,9 +164,7 @@ export const make = Effect.gen(function* () {
   ) {
     const tracked = project.trackedFolders ?? [];
     if (tracked.length === 0 || thread.archivedAt !== null) return;
-    const { checkpointScopes } = yield* orchestrator.getThreadRecords(thread.id, [
-      "checkpointScopes",
-    ]);
+    const { checkpointScopes } = yield* orchestrator.getCheckpointContext(thread.id);
     const cwds = new Set(
       checkpointScopes.flatMap((scope) =>
         typeof scope.repositoryPath === "string" &&

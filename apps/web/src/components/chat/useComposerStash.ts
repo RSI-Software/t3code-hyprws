@@ -183,20 +183,7 @@ export function useComposerStash(input: {
   const setComposerDraftEnvironmentContexts = useComposerDraftStore(
     (store) => store.setEnvironmentContexts,
   );
-  const [openMenuAnchor, setOpenMenuAnchor] = useState<{
-    readonly prompt: string;
-    readonly composerMenuOpen: boolean;
-  } | null>(null);
-  const closeStashMenu = () => setOpenMenuAnchor(null);
-  const toggleOpen = () =>
-    setOpenMenuAnchor((current) => (current === null ? { prompt, composerMenuOpen } : null));
-  if (openMenuAnchor !== null) {
-    if (openMenuAnchor.prompt !== prompt) {
-      setOpenMenuAnchor(null);
-    } else if (openMenuAnchor.composerMenuOpen !== composerMenuOpen) {
-      setOpenMenuAnchor(composerMenuOpen ? null : { prompt, composerMenuOpen });
-    }
-  }
+  const [isStashMenuOpen, setIsStashMenuOpen] = useState(false);
   // Each stash bumps the key; the badge replays its one-shot pulse animation per key.
   const [stashPulseKey, setStashPulseKey] = useState(0);
   const stashInFlightRef = useRef<Set<string>>(new Set());
@@ -253,7 +240,7 @@ export function useComposerStash(input: {
       });
       return;
     }
-    closeStashMenu();
+    setIsStashMenuOpen(false);
 
     // An expired upload restores as a needs-reattach row instead of a reference
     // the next send would fail to verify. Verify BEFORE taking: the take
@@ -575,7 +562,7 @@ export function useComposerStash(input: {
   const deleteStashEntry = (entry: PromptStashEntry) => {
     const { entry: removed, durable } = takeStashEntry(entry.id);
     if (!stashQueue.some((candidate) => candidate.id !== entry.id)) {
-      closeStashMenu();
+      setIsStashMenuOpen(false);
     }
     if (durable && removed) {
       for (const file of removed.files ?? []) {
@@ -652,7 +639,7 @@ export function useComposerStash(input: {
       if (entry && !entry.pendingImageCount) {
         await restoreStashEntry(entry);
       } else {
-        toggleOpen();
+        setIsStashMenuOpen((open) => !open);
       }
       return;
     }
@@ -872,12 +859,21 @@ export function useComposerStash(input: {
   const toggleStashMenu = () => {
     if (isComposerCollapsedMobile) {
       expandMobileComposer();
-      setOpenMenuAnchor({ prompt, composerMenuOpen });
+      setIsStashMenuOpen(true);
       return;
     }
-    toggleOpen();
+    setIsStashMenuOpen((open) => !open);
   };
   const toggleStashMenuStable = useStableCallback(toggleStashMenu);
+
+  const [stashMenuClosesOn, setStashMenuClosesOn] = useState({ prompt, composerMenuOpen });
+  if (
+    stashMenuClosesOn.prompt !== prompt ||
+    stashMenuClosesOn.composerMenuOpen !== composerMenuOpen
+  ) {
+    setStashMenuClosesOn({ prompt, composerMenuOpen });
+    if (stashMenuClosesOn.prompt !== prompt || composerMenuOpen) setIsStashMenuOpen(false);
+  }
 
   const embedded = use(BackgroundThreadContext);
   // Read at event time, so the scope registers once per mounted composer instead of
@@ -902,7 +898,7 @@ export function useComposerStash(input: {
       return;
     }
     if (pendingUserInputs.length > 0) {
-      toggleOpen();
+      setIsStashMenuOpen((open) => !open);
       return;
     }
     if (projectSelectionRequired || activePendingProgress !== null) return;
@@ -936,8 +932,8 @@ export function useComposerStash(input: {
 
   return {
     stashQueue,
-    isStashMenuOpen: openMenuAnchor !== null,
-    closeStashMenu,
+    isStashMenuOpen,
+    setIsStashMenuOpen,
     stashPulseKey,
     restoreStashEntryStable,
     deleteStashEntryStable,

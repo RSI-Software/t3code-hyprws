@@ -24,10 +24,3 @@ export function stripForkHostEnvironment(
   const kept = stripForeignHarnessIdentityEnv(stripInheritedTmuxEnv(environment), ownDriverKind);
   for (const name of Object.keys(environment)) if (!(name in kept)) delete environment[name];
 }
-
-/** Keep removed host values absent even when a runner extends the host environment. */
-export function maskOmittedHostEnvironmentFork(environment: NodeJS.ProcessEnv): void {
-  for (const name of Object.keys(process.env)) {
-    if (!Object.hasOwn(environment, name)) environment[name] = undefined;
-  }
-}

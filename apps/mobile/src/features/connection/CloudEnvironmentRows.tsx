@@ -38,7 +38,6 @@ interface CloudEnvironmentRowsProps {
   readonly connectedCloudEnvironments: ReadonlyArray<ConnectedEnvironmentSummary>;
   readonly onOpenEnvironment?: (environmentId: EnvironmentId) => void;
   readonly onSetEnvironmentEnabled: (environmentId: EnvironmentId, enabled: boolean) => void;
-  readonly onSetEnvironmentPinned?: (environmentId: EnvironmentId, pinned: boolean) => void;
   readonly onRemoveEnvironment: (environmentId: EnvironmentId) => void;
   readonly showcaseAvailableEnvironments?: ReadonlyArray<RelayEnvironmentView>;
   readonly showcaseSignedIn?: boolean;
@@ -116,11 +115,6 @@ function CloudEnvironmentRowsContent(
               onSetEnabled={(enabled) =>
                 props.onSetEnvironmentEnabled(environment.environmentId, enabled)
               }
-              onSetPinned={
-                props.onSetEnvironmentPinned
-                  ? (pinned) => props.onSetEnvironmentPinned?.(environment.environmentId, pinned)
-                  : undefined
-              }
               onRemove={() => props.onRemoveEnvironment(environment.environmentId)}
               onOpen={
                 props.onOpenEnvironment
@@ -186,7 +180,6 @@ function ConnectedCloudEnvironmentRow(props: {
   readonly descriptor: ExecutionEnvironmentDescriptor | undefined;
   readonly errorExpanded: boolean;
   readonly onSetEnabled: (enabled: boolean) => void;
-  readonly onSetPinned?: ((pinned: boolean) => void) | undefined;
   readonly onRemove: () => void;
   readonly onOpen?: (() => void) | undefined;
   readonly onToggleError: () => void;
@@ -224,10 +217,6 @@ function ConnectedCloudEnvironmentRow(props: {
         serverConfig ?? (lastDescriptor === undefined ? null : { environment: lastDescriptor }),
       )}
       onValueChange={props.onSetEnabled}
-      pinned={props.environment.isPinned}
-      onTogglePinned={
-        props.onSetPinned ? () => props.onSetPinned?.(!props.environment.isPinned) : undefined
-      }
       onToggleError={props.onToggleError}
       disabled={unsupported && !canRetry}
       {...(enabled || unsupported
@@ -301,8 +290,6 @@ function CloudEnvironmentRowShell(props: {
   readonly machine: EnvironmentMachineKind;
   readonly onToggleError: () => void;
   readonly onValueChange: (enabled: boolean) => void;
-  readonly pinned?: boolean;
-  readonly onTogglePinned?: (() => void) | undefined;
   readonly statusText?: string;
   readonly value: boolean;
 }) {
@@ -432,27 +419,6 @@ function CloudEnvironmentRowShell(props: {
           ) : null}
         </StatusContainer>
       </ContentContainer>
-      {props.onTogglePinned ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            props.pinned
-              ? gt`Unpin ${{ environment: props.label }}`
-              : gt`Pin ${{ environment: props.label }}`
-          }
-          accessibilityState={{ selected: props.pinned === true }}
-          onPress={props.onTogglePinned}
-          className="min-h-10 min-w-10 items-center justify-center rounded-xl active:opacity-65"
-        >
-          <SymbolView
-            name="pin"
-            size={15}
-            tintColorClassName={props.pinned ? "accent-foreground" : "accent-icon-subtle"}
-            type="monochrome"
-            style={{ opacity: props.pinned ? 1 : 0.45 }}
-          />
-        </Pressable>
-      ) : null}
       <ThemedSwitch
         accessibilityLabel={gt`Enable ${{ environment: props.label }}`}
         style={{ alignSelf: "center" }}

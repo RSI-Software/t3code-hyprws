@@ -196,9 +196,6 @@ const makeHarness = Effect.fn("TestRemoteAuthorization.makeHarness")(function* (
     getT3ChatLink: unexpected,
     createT3ChatLinkRequest: unexpected,
     unlinkT3Chat: unexpected,
-    listHostRequests: unexpected,
-    approveHostRequest: unexpected,
-    rejectHostRequest: unexpected,
     getEnvironmentStatus: unexpected,
     connectEnvironment: (request) =>
       Effect.gen(function* () {

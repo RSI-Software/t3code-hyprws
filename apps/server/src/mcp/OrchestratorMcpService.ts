@@ -166,7 +166,6 @@ const TASK_WAKE_EVENTS = [
   { thread: "child", eventType: "runtime-request.updated" },
 ] as const;
 const SECRET_REQUEST_POLL_INTERVAL_MS = 500;
-const SECRET_REQUEST_STEER_DELIVERY_WAIT_MS = 500;
 const MAX_LISTED_TASKS = 10;
 const DEFAULT_THREAD_LIST_LIMIT = 10;
 const DEFAULT_THREAD_READ_LIMIT = 10;
@@ -2072,6 +2071,36 @@ const make = Effect.gen(function* () {
       childRun,
       heldForRestart ? taskResultRun : undefined,
     );
+    // Only the task's own result looks back for its report, and only among its own runs.
+    const reportRuns =
+      task.result === null && taskResultRun !== undefined
+        ? delegatedTaskReportRuns(childControls, taskResultRun)
+        : [];
+    const resultRunIds = [
+      ...new Set(
+        [taskResultRun?.id, terminalRun?.id, ...reportRuns.map((run) => run.id)].filter(
+          (id): id is RunId => id !== undefined,
+        ),
+      ),
+    ];
+    const resultRecords = yield* threadManagement
+      .getThreadRecords(task.childThreadId, ["messages", "turnItems"], {
+        messageRoles: ["assistant"],
+        messageRunIds: resultRunIds,
+        turnItemRunIds: resultRunIds,
+        turnItemTypes: SUBAGENT_RESULT_TURN_ITEM_TYPES,
+      })
+      .pipe(Effect.mapError(threadManagementFailure));
+    const childProjection = {
+      ...childControls,
+      messages: [...childControls.messages, ...resultRecords.messages],
+      turnItems: resultRecords.turnItems,
+    };
+    const resultText = (run: OrchestrationV2Run) =>
+      subagentResultForRun(
+        { ...childProjection, runs: run.id === taskResultRun?.id ? reportRuns : [] },
+        run,
+      ).text;
     const workState =
       task.result !== null ? "result_available" : heldForRestart ? "working" : taskWorkState;
     const runStatus = taskStatusForRun(taskResultRun ?? childRun);
@@ -2093,50 +2122,12 @@ const make = Effect.gen(function* () {
           : runStatus === "queued" || runStatus === "starting"
             ? runStatus
             : "running";
-    // Fetch assistant transcript records only when deriving an unstored result or a distinct follow-up summary.
-    const summaryRun =
-      task.result === null && isTerminalTaskStatus(status) ? taskResultRun : undefined;
-    const latestSummaryRun =
-      canExposeTaskRunResult(terminalRun) &&
-      terminalRun.id !== childRun?.id &&
-      terminalRun.id !== summaryRun?.id
-        ? terminalRun
-        : undefined;
-    const runsNeedingText = [summaryRun, latestSummaryRun].filter(
-      (run): run is OrchestrationV2Run => run !== undefined,
-    );
-    // Only the task's own result looks back for its report, and only among its own runs.
-    const reportRuns =
-      task.result === null &&
-      taskResultRun !== undefined &&
-      runsNeedingText.some((run) => run.id === taskResultRun.id)
-        ? delegatedTaskReportRuns(childControls, taskResultRun)
-        : [];
-    const resultRunIds = [...new Set([...runsNeedingText, ...reportRuns].map((run) => run.id))];
-    const resultRecords =
-      resultRunIds.length === 0
-        ? { messages: [], turnItems: [] }
-        : yield* threadManagement
-            .getThreadRecords(task.childThreadId, ["messages", "turnItems"], {
-              messageRoles: ["assistant"],
-              messageRunIds: resultRunIds,
-              turnItemRunIds: resultRunIds,
-              turnItemTypes: SUBAGENT_RESULT_TURN_ITEM_TYPES,
-            })
-            .pipe(Effect.mapError(threadManagementFailure));
-    const resultText = (run: OrchestrationV2Run) =>
-      subagentResultForRun(
-        {
-          providerTurns: childControls.providerTurns,
-          messages: [...childControls.messages, ...resultRecords.messages],
-          turnItems: resultRecords.turnItems,
-          runs: run.id === taskResultRun?.id ? reportRuns : [],
-        },
-        run,
-      ).text;
-    const derivedResult = summaryRun === undefined ? task.result : resultText(summaryRun);
-    const latestTerminalSummary =
-      latestSummaryRun === undefined ? null : resultText(latestSummaryRun);
+    const derivedResult =
+      task.result !== null
+        ? task.result
+        : taskResultRun !== undefined && isTerminalTaskStatus(status)
+          ? resultText(taskResultRun)
+          : null;
     const resultTransfers = childControls.contextTransfers.filter(
       (transfer) =>
         transfer.type === "subagent_result" &&
@@ -2155,8 +2146,13 @@ const make = Effect.gen(function* () {
       resultTransferForRun(taskResultRun) ??
       (task.result === null
         ? null
-        : taskResultTransfer(scope.thread.threadId, childControls, task)); // fork-hook: delegated-rounds/current-round-transfer
+        : taskResultTransfer(scope.thread.threadId, childProjection, task)); // fork-hook: delegated-rounds/current-round-transfer
     const terminalStatus = terminalRun === undefined ? null : taskStatusForRun(terminalRun);
+    const latestTerminalSummary = canExposeTaskRunResult(terminalRun)
+      ? terminalRun.id === childRun?.id
+        ? derivedResult
+        : resultText(terminalRun)
+      : null;
     const resultContextTransferId = resultTransfer?.id ?? null;
     const latestTerminalResultContextTransferId = resultTransferForRun(terminalRun)?.id ?? null;
     const executionRun =
@@ -2180,7 +2176,7 @@ const make = Effect.gen(function* () {
       childNodeId: task.id,
       status,
       workState,
-      hasPendingChildRuns: hasPendingChildRuns(childControls, childRun),
+      hasPendingChildRuns: hasPendingChildRuns(childProjection, childRun),
       providerInstanceId: modelSelection.instanceId,
       model: modelSelection.model,
       executedModel: runExecutedModel(childControls, executionRun),
@@ -2887,30 +2883,23 @@ const make = Effect.gen(function* () {
                   ),
                 );
               const item = projection.turnItems.find((candidate) => candidate.id === turnItemId);
-              const current = projection.runs.find((candidate) => candidate.id === runId);
               if (item?.type === "secret_request" && item.secretStatus !== "pending") {
-                if (item.secretStatus !== "cancelled") {
-                  return { kind: "answered" as const, status: item.secretStatus };
-                }
-                return current !== undefined &&
-                  !ThreadManagementService.isTerminalRunStatus(current.status) &&
-                  current.rootNodeId === nodeId
-                  ? { kind: "cancelled_in_run" as const }
-                  : { kind: "cancelled" as const };
+                return item.secretStatus;
               }
+              const current = projection.runs.find((candidate) => candidate.id === runId);
               if (
                 current === undefined ||
                 ThreadManagementService.isTerminalRunStatus(current.status)
               ) {
                 yield* record("cancelled");
-                return { kind: "cancelled" as const };
+                return "cancelled" as const;
               }
               // A steering restart replaced the run's root, so this request belonged to
               // the superseded attempt: its card can never be answered into that attempt,
               // and the call must stop blocking the agent's turn.
               if (current.rootNodeId !== nodeId) {
                 yield* record("cancelled");
-                return { kind: "cancelled" as const };
+                return "cancelled" as const;
               }
               yield* Effect.sleep(Duration.millis(SECRET_REQUEST_POLL_INTERVAL_MS));
             }
@@ -2926,17 +2915,8 @@ const make = Effect.gen(function* () {
           ),
         (_, exit) => (Exit.isSuccess(exit) && Option.isSome(exit.value) ? Effect.void : closeCard),
       );
-      if (Option.isSome(answered) && answered.value.kind === "cancelled_in_run") {
-        // Let fast steers reach the provider before returning cancelled; bounded so adapters
-        // whose steer waits on tool return (ACP, Cursor) never stall.
-        yield* threadManagement
-          .awaitActiveSteerDelivery(threadId)
-          .pipe(Effect.timeoutOption(Duration.millis(SECRET_REQUEST_STEER_DELIVERY_WAIT_MS)));
-      }
       const status = Option.isSome(answered)
-        ? answered.value.kind === "answered"
-          ? answered.value.status
-          : ("cancelled" as const)
+        ? answered.value
         : yield* threadManagement
             .getThreadRecords(threadId, ["turnItems"], {
               turnItemTypes: ["secret_request"],

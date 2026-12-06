@@ -21,7 +21,6 @@ import {
 import { isWorktreeEnvMode } from "@t3tools/shared/threadEnvMode.fork";
 import { FolderGit2Icon, FolderGitIcon, FolderIcon, PlusIcon, ScaleIcon } from "lucide-react";
 import {
-  Fragment,
   type Ref,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
@@ -32,19 +31,9 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
-import { useAtomValue } from "@effect/atom-react";
 import { useComposerDraftStore, type DraftId } from "../composerDraftStore";
-import {
-  handleHighlightedPinKeyDown,
-  isPinnedSectionBoundary,
-  useSetEnvironmentPinned,
-} from "../hooks/useEnvironmentPin";
-import { useOrderWhileOpen } from "../hooks/useOrderWhileOpen";
-import { shortcutLabelForCommand } from "../keybindings";
-import { primaryServerKeybindingsAtom } from "../state/server";
 import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
 import { MachineAvatarFork } from "./collaborator/PersonAvatar.fork"; // fork-hook: colleague-collab/person-pictures-import
-import { ProjectPinButton } from "./ProjectPinButton";
 import { useProject, useThreadShellsForProjectRefs } from "../state/entities";
 import {
   ADD_TO_MACHINE_LABEL_CLASS,
@@ -226,16 +215,7 @@ const RunContextSelector = memo(function RunContextSelector({
 }: RunContextSelectorProps) {
   const gt = useGT();
   const m = useMessages();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const setEnvironmentPinned = useSetEnvironmentPinned();
-  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
-  const pinShortcutLabel = shortcutLabelForCommand(keybindings, "thread.pin");
   const composerFloatingLayerProps = useComposerMenuProps();
-  const orderedEnvironments = useOrderWhileOpen(
-    availableEnvironments ?? [],
-    (env) => env.environmentId,
-    menuOpen,
-  );
   const activeEnvironment =
     availableEnvironments?.find((env) => env.environmentId === environmentId) ?? null;
   // A folder no worktree can come from runs threads in place, whatever mode was requested.
@@ -350,7 +330,7 @@ const RunContextSelector = memo(function RunContextSelector({
   }
 
   return (
-    <Menu open={menuOpen} onOpenChange={setMenuOpen}>
+    <Menu>
       <MenuTrigger
         render={isPanel ? <ThreadDetailsControl part="select" /> : <ComposerControl size="xs" />}
         className={isPanel ? undefined : "min-w-0 max-w-[48%] flex-initial justify-start"}
@@ -389,15 +369,6 @@ const RunContextSelector = memo(function RunContextSelector({
               ? "w-[min(21rem,calc(100vw-2rem))]"
               : undefined
         }
-        onKeyDown={(event) =>
-          handleHighlightedPinKeyDown(
-            event,
-            keybindings,
-            orderedEnvironments,
-            (env) => env.environmentId,
-            (env) => setEnvironmentPinned(env.environmentId, !env.pinned),
-          )
-        }
         {...(!isPanel ? composerFloatingLayerProps : {})}
       >
         {availableEnvironments &&
@@ -432,40 +403,24 @@ const RunContextSelector = memo(function RunContextSelector({
                     </span>
                   </MenuRadioItem>
                 )}
-                {orderedEnvironments.map((env, index) => {
-                  const showPinnedBreak = isPinnedSectionBoundary(
-                    orderedEnvironments,
-                    index,
-                    (candidate) => candidate.pinned === true,
-                  );
-                  return (
-                    <Fragment key={env.environmentId}>
-                      {showPinnedBreak ? <MenuSeparator /> : null}
-                      <MenuRadioItem
-                        data-pin-item-id={env.environmentId}
-                        disabled={
-                          envLocked || (!onEnvironmentChange && env.environmentId !== environmentId)
-                        }
-                        value={env.environmentId}
-                        closeOnClick
-                      >
-                        <span className="flex w-full min-w-0 items-center gap-1.5">
-                          {/* fork-hook: colleague-collab/person-pictures */}
-                          <MachineAvatarFork environmentId={env.environmentId} size={12} />
-                          {/* fork-hook-end */}
-                          <EnvironmentMachineIcon kind={env.machine} className="size-3 shrink-0" />
-                          <span className="min-w-0 flex-1 truncate">{env.label}</span>
-                          <ProjectPinButton
-                            name={env.label}
-                            pinned={env.pinned === true}
-                            shortcutLabel={pinShortcutLabel}
-                            onToggle={() => setEnvironmentPinned(env.environmentId, !env.pinned)}
-                          />
-                        </span>
-                      </MenuRadioItem>
-                    </Fragment>
-                  );
-                })}
+                {availableEnvironments.map((env) => (
+                  <MenuRadioItem
+                    key={env.environmentId}
+                    disabled={
+                      envLocked || (!onEnvironmentChange && env.environmentId !== environmentId)
+                    }
+                    value={env.environmentId}
+                    closeOnClick
+                  >
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      {/* fork-hook: colleague-collab/person-pictures */}
+                      <MachineAvatarFork environmentId={env.environmentId} size={12} />
+                      {/* fork-hook-end */}
+                      <EnvironmentMachineIcon kind={env.machine} className="size-3" />
+                      <span className="min-w-0 truncate">{env.label}</span>
+                    </span>
+                  </MenuRadioItem>
+                ))}
               </MenuRadioGroup>
               {addTargets.length > 0 ? (
                 <MenuSub>
@@ -910,7 +865,6 @@ export const BranchToolbar = memo(function BranchToolbar({
           {showEnvironmentIndicator && availableEnvironments && (
             <>
               <BranchToolbarEnvironmentSelector
-                machineAvatarFork={MachineAvatarFork} // fork-hook: colleague-collab/selector-avatar
                 autoEnvironmentLabel={autoEnvironmentLabel}
                 onAutoEnvironment={onAutoEnvironment}
                 envLocked={envLocked}

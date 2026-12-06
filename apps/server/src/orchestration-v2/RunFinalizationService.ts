@@ -80,14 +80,14 @@ const make = Effect.gen(function* () {
           (cause) => new RunFinalizationError({ ...input, operation: "capture-checkpoint", cause }),
         ),
       );
-    const refresh = yield* projections
-      .getCheckpointRefresh(input.threadId, input.runId)
+    const projection = yield* projections
+      .getCheckpointContext(input.threadId)
       .pipe(
         Effect.mapError(
           (cause) => new RunFinalizationError({ ...input, operation: "refresh-workspace", cause }),
         ),
       );
-    const cwd = refresh.scopes.find((scope) => scope.id === input.scopeId)?.cwd;
+    const cwd = projection.checkpointScopes.find((scope) => scope.id === input.scopeId)?.cwd;
     if (cwd !== undefined) {
       // The refresh only updates the display, so the thread's next turn must not wait for it.
       // Never replaced by a newer one: back-to-back turns would interrupt each before it publishes.
@@ -102,7 +102,16 @@ const make = Effect.gen(function* () {
         FiberSet.run(refreshes),
       );
     }
-    const cwds = refresh.scopes.flatMap((scope) => (scope.hasCheckpointForRun ? [scope.cwd] : []));
+    const repositoryScopeIds = new Set(
+      projection.checkpoints.flatMap((checkpoint) =>
+        checkpoint.runId === input.runId ? [checkpoint.scopeId] : [],
+      ),
+    );
+    const cwds = projection.checkpointScopes.flatMap((scope) =>
+      typeof scope.repositoryPath === "string" && repositoryScopeIds.has(scope.id)
+        ? [scope.cwd]
+        : [],
+    );
     if (cwds.length > 0) yield* observer.refreshRepositories({ threadId: input.threadId, cwds });
   });
   return RunFinalizationService.of({ finalize });

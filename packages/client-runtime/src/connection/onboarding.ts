@@ -62,6 +62,7 @@ export interface SshConnectionInput {
 
 export interface BearerConnectionUpdateInput {
   readonly environmentId: EnvironmentId;
+  readonly label: string;
   readonly httpBaseUrl: string;
 }
 
@@ -268,7 +269,7 @@ const updateBearerConnection = Effect.fn(
     entry: Option.fromUndefinedOr(entry),
     credential,
   });
-  yield* registry.register(registration);
+  yield* registry.register(registration, { useRegistrationLabel: true });
 });
 
 export const prepareBearerConnectionUpdate = Effect.fn(
@@ -300,8 +301,13 @@ export const prepareBearerConnectionUpdate = Effect.fn(
     });
   }
 
-  // The server names itself, so a new address keeps the saved name.
-  const label = entry.target.label;
+  const label = options.input.label.trim();
+  if (label === "") {
+    return yield* new ConnectionBlockedError({
+      reason: "configuration",
+      ...translatableDetail(msg("Environment label cannot be empty.")),
+    });
+  }
   const httpBaseUrl = yield* Effect.try({
     try: () => normalizeHttpBaseUrl(options.input.httpBaseUrl),
     catch: (cause) =>

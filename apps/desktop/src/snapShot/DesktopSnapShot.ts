@@ -28,7 +28,6 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
 import * as FileSystem from "effect/FileSystem";
-import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
@@ -779,8 +778,6 @@ export const make = Effect.gen(function* () {
   });
   const snapshotMutex = yield* Semaphore.make(1);
   const configurationMutex = yield* Semaphore.make(1);
-  // Early IPC reads wait for saved shortcut state; later permission dialogs must not block them.
-  const startupReady = yield* Latch.make(true);
   const context = yield* Effect.context<
     DesktopEnvironment.DesktopEnvironment | DesktopWindow.DesktopWindow
   >();
@@ -1068,7 +1065,6 @@ export const make = Effect.gen(function* () {
   const checkShortcut = Effect.fn("desktop.snapShot.checkShortcut")(function* (
     shortcut: SnapShotShortcut,
   ) {
-    yield* startupReady.await;
     const mode = captureMode(environment.platform);
     if (mode === "unavailable") {
       return { available: false, message: "SnapShots are not supported on this platform." };
@@ -1606,8 +1602,7 @@ export const make = Effect.gen(function* () {
 
   return DesktopSnapShot.of({
     initialize: configurationMutex.withPermits(1)(
-      startupReady.close.pipe(
-        Effect.andThen(clientSettings.get),
+      clientSettings.get.pipe(
         Effect.flatMap((stored) =>
           applySettings(
             Option.getOrElse(stored, () => DEFAULT_CLIENT_SETTINGS),
@@ -1615,7 +1610,6 @@ export const make = Effect.gen(function* () {
           ),
         ),
         Effect.ignore,
-        Effect.ensuring(startupReady.open),
       ),
     ),
     configure,
@@ -1623,7 +1617,7 @@ export const make = Effect.gen(function* () {
     setup,
     previewConfig,
     applyConfig,
-    state: startupReady.whenOpen(Ref.get(stateRef)).pipe(
+    state: Ref.get(stateRef).pipe(
       Effect.flatMap((state) =>
         state.mode === "portal"
           ? Effect.tryPromise({
@@ -1730,7 +1724,7 @@ export const make = Effect.gen(function* () {
     ),
     checkShortcut,
     setShortcutSuppressed,
-    capture: startupReady.whenOpen(capture),
+    capture,
     listPending: fileSystem.readDirectory(captureDirectory).pipe(
       Effect.catchTags({
         PlatformError: (cause) =>

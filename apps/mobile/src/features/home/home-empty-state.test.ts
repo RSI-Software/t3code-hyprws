@@ -14,7 +14,6 @@ function connectingEnvironment(
     displayUrl: "",
     isRelayManaged: false,
     isEnabled: true,
-    isPinned: false,
     connectionState,
     connectionError,
     connectionErrorTraceId: null,

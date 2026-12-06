@@ -23,14 +23,18 @@ export const environmentPresentations = createEnvironmentPresentationAtoms({
 export const environmentShell = createEnvironmentShellAtoms(connectionAtomRuntime);
 export const environmentSnapshotAtom = createEnvironmentSnapshotAtom(environmentShell.stateAtom);
 
-/** Changes the address of a paired environment; its server sets its name. */
+/** Renames a paired environment or changes the address shown for it. */
 export const updateBearerConnection = createRuntimeCommand(connectionAtomRuntime, {
   label: "nitro:connection:update-bearer",
   concurrency: {
     mode: "serial",
     key: (input: { readonly environmentId: EnvironmentId }) => input.environmentId,
   },
-  execute: (input: { readonly environmentId: EnvironmentId; readonly httpBaseUrl: string }) =>
+  execute: (input: {
+    readonly environmentId: EnvironmentId;
+    readonly label: string;
+    readonly httpBaseUrl: string;
+  }) =>
     ConnectionOnboarding.ConnectionOnboarding.pipe(
       Effect.flatMap((onboarding) => onboarding.updateBearer(input)),
     ),
