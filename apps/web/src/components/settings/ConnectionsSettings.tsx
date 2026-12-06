@@ -50,8 +50,10 @@ import { ConnectDeviceApprovalSettings } from "./ConnectDeviceApprovalSettings";
 import { EnvironmentIconMenu } from "./EnvironmentIconPicker";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
 import {
+  ColleagueMachinesLinkFork,
   ColleaguesSettingsFork,
   NoColleagueHomeNoticeFork,
+  useWithoutColleagueMachinesFork,
 } from "../collaborator/ColleaguesSettings.fork"; // fork-hook: colleague-collab/colleagues-section-import
 import { EnvironmentsMap } from "./EnvironmentsMap";
 import { LinkedEnvironmentsSettings } from "./LinkedEnvironmentsSettings";
@@ -298,8 +300,9 @@ function ConnectionsSettingsContent({
   const savedEnvironments = environments.filter(
     (environment) => environment.entry.target._tag !== "PrimaryConnectionTarget",
   );
-  const listedEnvironments = savedEnvironments.filter(
-    (environment) => !isDesktopLocalConnectionTarget(environment.entry.target),
+  const myEnvironments = useWithoutColleagueMachinesFork(savedEnvironments); // fork-hook: colleague-collab/colleague-machines
+  const listedEnvironments = myEnvironments.filter(
+    (environment) => !isDesktopLocalConnectionTarget(environment.entry.target), // fork-hook: colleague-collab/colleague-machines-listed
   );
   const savedUpdateStates = useAtomValue(
     environmentUpdateStatesAtom(
@@ -1897,10 +1900,13 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
             ))}
             <CloudRemoteEnvironmentRows
               primaryEnvironmentId={primaryEnvironmentId}
-              savedEnvironments={savedEnvironments}
+              savedEnvironments={myEnvironments} // fork-hook: colleague-collab/colleague-machines
             />
           </>
         )}
+        {/* fork-hook: colleague-collab/colleague-machines */}
+        <ColleagueMachinesLinkFork />
+        {/* fork-hook-end */}
       </SettingsSection>
       {hasCloudPublicConfig() ? (
         <RemoveT3ConnectEnvironmentDialog

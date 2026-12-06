@@ -208,6 +208,38 @@ export const colleagueMachinesAtomFork = Atom.make((get) =>
   get(colleaguePeopleAtomFork).flatMap((person) => person.machines),
 ).pipe(Atom.withLabel("colleague-machines"));
 
+const REMOVED_MACHINES_KEY = "t3code:colleague-machines-removed-fork";
+const RemovedMachines = Schema.Array(EnvironmentId);
+const readRemovedMachines = (): ReadonlySet<EnvironmentId> =>
+  new Set(readLocalStorageValue(REMOVED_MACHINES_KEY, [], RemovedMachines));
+/** Colleague machines removed from this device; the colleague sync keeps them off it. */
+export const removedColleagueMachinesAtomFork = Atom.make((get) => {
+  if (typeof window !== "undefined") {
+    get.addFinalizer(
+      subscribeLocalStorageKey(REMOVED_MACHINES_KEY, () => get.setSelf(readRemovedMachines())),
+    );
+  }
+  return readRemovedMachines();
+}).pipe(Atom.keepAlive, Atom.withLabel("colleague-machines:removed"));
+
+/** Keeps a colleague machine off this device until it is added back. */
+export const setColleagueMachineRemovedFork = (environmentId: EnvironmentId, removed: boolean) =>
+  writeLocalStorageValue(
+    REMOVED_MACHINES_KEY,
+    (current) =>
+      removed
+        ? [...new Set([...current, environmentId])]
+        : current.filter((id) => id !== environmentId),
+    [],
+    RemovedMachines,
+  );
+
+/** The colleague machines this device pairs: all but those removed from it. */
+export const attachableColleagueMachinesAtomFork = Atom.make((get) => {
+  const removed = get(removedColleagueMachinesAtomFork);
+  return get(colleagueMachinesAtomFork).filter((machine) => !removed.has(machine.environmentId));
+}).pipe(Atom.withLabel("colleague-machines:attachable"));
+
 /**
  * The name each colleague goes by, by each of their machines. It names them wherever their
  * environment shows. Kept stable while the names hold, as server configs churn.
@@ -275,11 +307,6 @@ export const colleagueMachineLabelsAtomFork = Atom.make(
     return previous !== null && sameMap(next, previous) ? previous : next;
   },
 ).pipe(Atom.withLabel("colleague-machine-labels"));
-
-/** Rename edits the machine's own label, never the person's name shown before it. */
-export const renameLabelFork = (environment: {
-  readonly entry: { readonly target: { readonly label: string } };
-}): { readonly label?: string } => ({ label: environment.entry.target.label });
 
 /** The catalog's environment identities, each colleague's labelled with their name and machine. */
 export const namedIdentitiesAtomFork = Atom.make((get) => {

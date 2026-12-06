@@ -55,6 +55,7 @@ Or **@ mention** them in your own thread: **sending** shares it, and it shows in
 
 **Settings → Sharing & access → Colleagues** lists each colleague with **your team projects** and the threads you share with them.
 A colleague shows **once**; each of their machines gets its own **you → they** status.
+Their machines show **only here**, not under **Environments**: each has an **on/off switch** and **Remove from this device**, which keeps it off this device until **Add back**.
 Each row shows **both directions**: **they → you** is their app on your machine; **you → they** is your app on theirs.
 One direction can work **while the other fails**, for example when your network can't reach their machine.
 **Remove** ends their access to **the machine you picked**, on both sides; if their machine is unreachable, it **drops you once it is back**.
