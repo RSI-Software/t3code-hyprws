@@ -1,4 +1,5 @@
 // Fork-only (colleague-collab): saved colleagues on a server, and the names they go by here.
+import { useAtomValue } from "@effect/atom-react";
 import { isHostCredentialRefusal } from "@t3tools/client-runtime/connection";
 import { createEnvironmentRpcSubscriptionAtomFamily } from "@t3tools/client-runtime/state/runtime";
 import { sessionDeniesScope } from "@t3tools/client-runtime/state/session";
@@ -308,3 +309,10 @@ export const colleagueEnvironmentIdsAtomFork = Atom.make((get): ReadonlySet<Envi
   const previous = Option.getOrNull(get.self<ReadonlySet<EnvironmentId>>());
   return previous !== null && sameSet(ids, previous) ? previous : ids;
 });
+
+/** Whether a machine is mine; a colleague's refuses my thread starts and PR requests. */
+export const useOwnEnvironmentFork = () => {
+  const colleagues = useAtomValue(colleagueEnvironmentIdsAtomFork);
+  return (environment: { readonly environmentId: EnvironmentId }) =>
+    !colleagues.has(environment.environmentId);
+};
