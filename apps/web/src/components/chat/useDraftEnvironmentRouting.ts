@@ -36,6 +36,7 @@ import { type EnvironmentPresentation, useEnvironmentProviders } from "../../sta
 import { currentClientMetadata } from "../../connection/platform";
 import { readProject, readProjects, subscribeProjects, useProjects } from "../../state/entities";
 import { serverEnvironment } from "../../state/server";
+import { useOwnEnvironmentFork } from "../../state/colleagues.fork"; // fork-hook: colleague-collab/own-machines
 import { useAtomCommand } from "../../state/use-atom-command";
 import type { DraftSessionState } from "../../composerDraftStore";
 import { loadBalancingSendWarning } from "./composerSend.logic";
@@ -131,8 +132,10 @@ export function useDraftEnvironmentRouting(input: DraftEnvironmentRoutingInput) 
   const readRefs = useAtomCommand(vcsEnvironment.readRefs, { reportFailure: false });
   const { openScratchProject } = useScratchProject();
   const needsLoadBalancing = automaticEnvironment && !draftThread?.loadBalancedEnvironmentId;
+  const ownEnvironmentFork = useOwnEnvironmentFork(); // fork-hook: colleague-collab/own-machines
   const loadBalancingCandidates = automaticEnvironment
     ? logicalProjectEnvironments
+        .filter(ownEnvironmentFork) // fork-hook: colleague-collab/own-machines
         .filter((candidate) => {
           const environment = environmentById.get(candidate.environmentId);
           return (
